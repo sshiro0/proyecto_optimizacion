@@ -1,0 +1,5 @@
+numpy>=1.24
+scipy>=1.9
+gurobipy>=11.0
+docplex>=2.25
+pytest>=7.0
