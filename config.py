@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+import datasets
+
 
 @dataclass(frozen=True)
 class Config:
@@ -28,25 +30,31 @@ class Config:
     docs_path: str = "extra/docs.txt"
 
     def __post_init__(self) -> None:
+        available = datasets.list_datasets()
+        if self.dataset not in available:
+            raise ValueError(
+                f"dataset desconocido {self.dataset!r}; datasets registrados: "
+                f"{', '.join(available)}"
+            )
         if self.dataset == "synthetic":
             if self.n <= 2 or self.p <= 1:
-                raise ValueError("n must be > 2 and p must be > 1")
+                raise ValueError("n debe ser > 2 y p debe ser > 1")
             if not 1 <= self.k_true <= self.k <= self.p:
-                raise ValueError("requires 1 <= k_true <= k <= p")
+                raise ValueError("requiere 1 <= k_true <= k <= p")
             if self.snr <= 0 or self.m_factor <= 0 or self.time_limit <= 0:
-                raise ValueError("snr, m_factor and time_limit must be positive")
+                raise ValueError("snr, m_factor y time_limit deben ser positivos")
             if not 0 <= self.correlation < 1:
-                raise ValueError("correlation must be in [0, 1)")
+                raise ValueError("correlation debe estar en [0, 1)")
             if not 0 <= self.test_size < self.n - 1:
-                raise ValueError("test_size must be in [0, n-2]")
+                raise ValueError("test_size debe estar en [0, n-2]")
             if self.noise not in ("gaussian", "laplacian"):
-                raise ValueError("noise must be gaussian or laplacian")
+                raise ValueError("noise debe ser gaussian o laplacian")
         else:
             if self.m_factor <= 0 or self.time_limit <= 0:
-                raise ValueError("m_factor and time_limit must be positive")
+                raise ValueError("m_factor y time_limit deben ser positivos")
             if self.test_size < 0:
-                raise ValueError("test_size must be non-negative")
+                raise ValueError("test_size debe ser no negativo")
         if self.cardinality not in ("<=", "=="):
-            raise ValueError("cardinality must be <= or ==")
+            raise ValueError("cardinality debe ser <= o ==")
         if self.coupling not in ("indicator", "bigm"):
-            raise ValueError("coupling must be indicator or bigm")
+            raise ValueError("coupling debe ser indicator o bigm")

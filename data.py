@@ -1,9 +1,9 @@
-"""Backwards-compatible facade over the synthetic provider.
+"""Fachada compatible hacia atrás sobre el provider sintético.
 
-The generator now lives in ``datasets/synthetic.py`` and produces the shared
-``datasets.base.Dataset`` contract. This module keeps the historical
-``make_dataset(cfg)`` entry point working until the CLI selects datasets
-explicitly.
+El generador vive ahora en ``datasets/synthetic.py`` y produce el contrato
+compartido ``datasets.base.Dataset``. Este módulo mantiene en funcionamiento
+el punto de entrada histórico ``make_dataset(cfg)`` hasta que la CLI seleccione
+los datasets de forma explícita.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ __all__ = ["Dataset", "SyntheticSpec", "make_dataset"]
 
 
 def make_dataset(cfg: Config) -> Dataset:
-    """Build the synthetic instance described by ``cfg``."""
+    """Construye la instancia sintética descrita por ``cfg``."""
     spec = SyntheticSpec(
         n=cfg.n,
         p=cfg.p,

@@ -8,6 +8,7 @@ import pytest
 from config import Config
 from data import make_dataset as legacy_make_dataset
 from datasets import (
+    DATA_DIR,
     MANIFEST_NAME,
     Dataset,
     DatasetError,
@@ -51,7 +52,7 @@ def build_dataset(name: str = "stub", n: int = 6, p: int = 3, **kwargs) -> Datas
 
 class StubProvider:
     name = "stub"
-    description = "stub provider used by the registry tests"
+    description = "provider stub usado por las pruebas del registro"
 
     def __init__(self) -> None:
         self.calls: list[dict[str, object]] = []
@@ -81,7 +82,7 @@ def test_register_list_and_unregister(stub_provider: StubProvider) -> None:
 def test_register_rejects_provider_without_name() -> None:
     class Nameless:
         name = ""
-        description = "anonymous"
+        description = "anónimo"
 
         def load(self, *, seed: int = 0, test_size: int = 0, **options: object):
             return build_dataset()
@@ -110,7 +111,7 @@ def test_load_delegates_arguments_to_provider(stub_provider: StubProvider) -> No
 def test_load_rejects_provider_returning_non_dataset() -> None:
     class Broken:
         name = "broken"
-        description = "returns the wrong type"
+        description = "devuelve el tipo equivocado"
 
         def load(self, *, seed: int = 0, test_size: int = 0, **options: object):
             return "not a dataset"
@@ -357,6 +358,15 @@ def spec_from_config(cfg: Config) -> SyntheticSpec:
         correlation=cfg.correlation,
         intercept=cfg.intercept,
     )
+
+
+def test_manifest_has_no_invisible_characters() -> None:
+    """Un manifiesto de integridad debe leerse igual en todas partes, así que se
+    mantiene en ASCII."""
+    text = (DATA_DIR / MANIFEST_NAME).read_text(encoding="utf-8")
+
+    assert text.isascii()
+    assert all(character.isprintable() or character == "\n" for character in text)
 
 
 def test_synthetic_provider_is_registered() -> None:

@@ -1,3 +1,18 @@
+"""El provider de cáncer de próstata.
+
+El archivo almacenado es el dataset ``prostate`` del paquete R ElemStatLearn,
+convertido una vez a CSV desde el miembro ``.RData`` del archivo de CRAN con
+R 4.6.1, de modo que en tiempo de ejecución no hace falta ninguna dependencia
+de R. Contiene 97 observaciones sobre ocho variables, con la respuesta
+``lpsa``. La columna ``train`` es un marcador de partición y no una variable,
+por lo que se descarta.
+
+La variante Stata de 380x9 del mismo estudio, que es la que usa la referencia
+del libro de texto, se menciona como fuente alternativa; no es la que está
+almacenada. La fuente, la licencia y la cita de lo que sí se usa están en el
+``Provenance`` de este provider.
+"""
+
 from __future__ import annotations
 
 import numpy as np
@@ -28,26 +43,28 @@ FEATURE_NAMES = (
 
 
 def read_prostate_table() -> tuple[np.ndarray, np.ndarray]:
-    """Read the vendored CSV into ``(X, y)``.
+    """Lee el CSV almacenado en ``(X, y)``.
 
-    The file has a header row and one row per observation. Every value is
-    parsed as a float; columns that are neither a feature nor the response
-    (the ``train`` split marker) are dropped without being parsed.
+    El archivo tiene una fila de encabezado y una fila por observación. Todos
+    los valores se analizan como flotantes; las columnas que no son ni una
+    variable ni la respuesta (el marcador de partición ``train``) se descartan
+    sin analizarse.
     """
     header, rows = VendoredFile(FILE_NAME).read_csv()
     if not header:
-        raise DatasetError(f"{FILE_NAME}: the vendored file has no header row")
+        raise DatasetError(f"{FILE_NAME}: el archivo almacenado no tiene encabezado")
 
     positions = {name: position for position, name in enumerate(header)}
     missing = [name for name in (*FEATURE_NAMES, TARGET) if name not in positions]
     if missing:
-        raise DatasetError(f"{FILE_NAME}: missing columns {missing}")
+        raise DatasetError(f"{FILE_NAME}: faltan las columnas {missing}")
 
     width = len(header)
     for number, row in enumerate(rows, start=1):
         if len(row) != width:
             raise DatasetError(
-                f"{FILE_NAME}: row {number} has {len(row)} fields, expected {width}"
+                f"{FILE_NAME}: la fila {number} tiene {len(row)} campos, "
+                f"se esperaban {width}"
             )
 
     values: list[list[float]] = []
@@ -55,26 +72,28 @@ def read_prostate_table() -> tuple[np.ndarray, np.ndarray]:
         try:
             values.append([float(row[positions[name]]) for name in FEATURE_NAMES])
         except ValueError as exc:
-            raise DatasetError(f"{FILE_NAME}: row {number} is not numeric") from exc
+            raise DatasetError(f"{FILE_NAME}: la fila {number} no es numérica") from exc
 
     try:
         y = np.array(
             [float(row[positions[TARGET]]) for row in rows], dtype=float
         ).reshape(-1)
     except ValueError as exc:
-        raise DatasetError(f"{FILE_NAME}: the '{TARGET}' column is not numeric") from exc
+        raise DatasetError(
+            f"{FILE_NAME}: la columna '{TARGET}' no es numérica"
+        ) from exc
 
     X = np.array(values, dtype=float).reshape(len(rows), len(FEATURE_NAMES))
     return X, y
 
 
 class ProstateProvider:
-    """Prostate cancer regression instance from the ElemStatLearn package."""
+    """Instancia de regresión de cáncer de próstata del paquete ElemStatLearn."""
 
     name = "prostate"
     description = (
-        "Prostate cancer regression on the 97-observation ElemStatLearn instance "
-        "with response lpsa"
+        "Regresión de cáncer de próstata sobre la instancia de ElemStatLearn de "
+        "97 observaciones, con respuesta lpsa"
     )
 
     def load(
@@ -86,7 +105,7 @@ class ProstateProvider:
     ) -> Dataset:
         if options:
             raise DatasetError(
-                f"prostate provider does not accept options: {sorted(options)}"
+                f"el provider prostate no acepta las opciones: {sorted(options)}"
             )
 
         X, y = read_prostate_table()
@@ -107,8 +126,9 @@ class ProstateProvider:
                 citation=CITATION,
             ),
             notes=(
-                f"The source file has {observations} observations; the 'train' split "
-                f"marker column was dropped, leaving {len(FEATURE_NAMES)} features."
+                f"El archivo de origen tiene {observations} observaciones; la "
+                f"columna 'train', que marca la partición, se descartó y quedan "
+                f"{len(FEATURE_NAMES)} variables."
             ),
             X_test=X_test,
             y_test=y_test,

@@ -1,4 +1,4 @@
-"""Tests for the diabetes provider, run against the real vendored files."""
+"""Pruebas del provider de diabetes, ejecutadas contra los archivos reales."""
 
 from __future__ import annotations
 

@@ -1,3 +1,14 @@
+"""El provider de Parkinsons Telemonitoring.
+
+El archivo almacenado viene del UCI ML Repository, dataset id 189: 5,875
+grabaciones de voz de 42 pacientes, con la puntuación UPDRS del clínico como
+respuesta. La columna ``subject#`` identifica al paciente en lugar de
+describirlo, por lo que se descarta. El diccionario de datos que acompaña al
+dataset está almacenado y fijado junto a los demás archivos, aunque ningún
+provider lo lee. La fuente, la licencia y la cita están en el ``Provenance`` de
+este provider.
+"""
+
 from __future__ import annotations
 
 import numpy as np
@@ -11,8 +22,8 @@ SUBJECT_COLUMN = "subject#"
 RESPONSES = ("motor_UPDRS", "total_UPDRS")
 DEFAULT_TARGET = "motor_UPDRS"
 
-#: Predictors kept for the regression: everything but the patient identifier
-#: and the two clinician scores.
+#: Predictores que se conservan para la regresión: todos menos el identificador
+#: del paciente y las dos puntuaciones del clínico.
 FEATURE_NAMES = (
     "age",
     "sex",
@@ -35,7 +46,8 @@ FEATURE_NAMES = (
     "PPE",
 )
 
-#: Column layout of the vendored CSV, used to check the file we read.
+#: Disposición de columnas del CSV almacenado, usada para comprobar el archivo
+#: que leemos.
 EXPECTED_HEADER = (
     "subject#",
     "age",
@@ -63,15 +75,15 @@ EXPECTED_HEADER = (
 
 
 def _read_source() -> list[list[str]]:
-    """Rows of the vendored CSV, verified against the manifest.
+    """Filas del CSV almacenado, verificadas contra el manifiesto.
 
-    The digest check happens inside :meth:`VendoredFile.read_csv`; a file that
-    is not the vendored one raises :class:`SourceError`.
+    La comprobación del resumen ocurre dentro de :meth:`VendoredFile.read_csv`;
+    un archivo que no sea el almacenado lanza :class:`SourceError`.
     """
     header, rows = VendoredFile(FILENAME).read_csv()
     if tuple(header) != EXPECTED_HEADER:
         raise DatasetError(
-            f"parkinsons: unexpected columns in {FILENAME}: {list(header)}"
+            f"parkinsons: columnas inesperadas en {FILENAME}: {list(header)}"
         )
     return rows
 
@@ -82,16 +94,17 @@ def make_dataset(
     seed: int = 0,
     test_size: int = 0,
 ) -> Dataset:
-    """Build the Parkinsons Telemonitoring regression instance.
+    """Construye la instancia de regresión de Parkinsons Telemonitoring.
 
-    ``target`` selects the clinician score to predict, either ``motor_UPDRS``
-    or ``total_UPDRS``. The score that is not selected is dropped from the
-    features: it is a clinical assessment, not a voice measurement, and using
-    it as a predictor would leak the answer.
+    ``target`` selecciona la puntuación del clínico que se predice, o bien
+    ``motor_UPDRS`` o ``total_UPDRS``. La puntuación que no se selecciona se
+    descarta de las variables: es una evaluación clínica y no una medición de
+    voz, y usarla como predictor filtraría la respuesta.
     """
     if target not in RESPONSES:
         raise DatasetError(
-            f"parkinsons: unknown target {target!r}; expected one of {list(RESPONSES)}"
+            f"parkinsons: objetivo desconocido {target!r}; se esperaba uno de "
+            f"{list(RESPONSES)}"
         )
 
     rows = _read_source()
@@ -103,7 +116,7 @@ def make_dataset(
         table = np.array(rows, dtype=float)
     except ValueError as exc:
         raise DatasetError(
-            f"parkinsons: non-numeric value in {FILENAME}: {exc}"
+            f"parkinsons: valor no numérico en {FILENAME}: {exc}"
         ) from None
 
     X = table[:, feature_positions]
@@ -127,8 +140,9 @@ def make_dataset(
             citation="UCI Parkinsons Telemonitoring, dataset id 189",
         ),
         notes=(
-            "5,875 voice recordings from 42 Parkinson patients; the target is a "
-            "clinician UPDRS score and subject# is dropped as a patient identifier."
+            "5,875 grabaciones de voz de 42 pacientes con Parkinson; el objetivo "
+            "es una puntuación UPDRS del clínico y subject# se descarta por ser "
+            "un identificador de paciente."
         ),
         X_test=X_test,
         y_test=y_test,
@@ -136,11 +150,12 @@ def make_dataset(
 
 
 class ParkinsonsProvider:
-    """UCI Parkinsons Telemonitoring instance source."""
+    """Fuente de instancias de UCI Parkinsons Telemonitoring."""
 
     name = "parkinsons"
     description = (
-        "UCI Parkinsons Telemonitoring voice recordings predicting a UPDRS score"
+        "Grabaciones de voz de UCI Parkinsons Telemonitoring para predecir una "
+        "puntuación UPDRS"
     )
 
     def load(
@@ -153,6 +168,6 @@ class ParkinsonsProvider:
     ) -> Dataset:
         if options:
             raise DatasetError(
-                f"parkinsons provider does not accept options: {sorted(options)}"
+                f"el provider parkinsons no acepta las opciones: {sorted(options)}"
             )
         return make_dataset(target=target, seed=seed, test_size=test_size)

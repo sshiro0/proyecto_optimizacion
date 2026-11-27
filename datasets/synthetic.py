@@ -1,3 +1,12 @@
+"""El provider sintético: un modelo lineal disperso con ground truth.
+
+La instancia se genera a partir de un vector de coeficientes disperso, de modo
+que se conocen el soporte y los coeficientes verdaderos, y el benchmark puede
+evaluar un solver contra ellos. El generador recibe un :class:`SyntheticSpec`
+en lugar de un ``Config``, lo que mantiene este paquete independiente de la
+configuración de ejecución.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -12,11 +21,11 @@ MAGNITUDES = (3.0, 2.0, 1.5, 1.25, 1.0, 0.8, 0.6, 0.5)
 
 @dataclass(frozen=True)
 class SyntheticSpec:
-    """Parameters of the simulated sparse linear model.
+    """Parámetros del modelo lineal disperso simulado.
 
-    Mirrors the synthetic subset of ``config.Config``; it validates its own
-    fields with ``ValueError`` so the package stays independent from the
-    application configuration.
+    Refleja la parte sintética de ``config.Config``; valida sus propios campos
+    con ``ValueError`` para que el paquete siga siendo independiente de la
+    configuración de la aplicación.
     """
 
     n: int = 40
@@ -29,24 +38,25 @@ class SyntheticSpec:
 
     def __post_init__(self) -> None:
         if self.n <= 2 or self.p <= 1:
-            raise ValueError("n must be > 2 and p must be > 1")
+            raise ValueError("n debe ser > 2 y p debe ser > 1")
         if not 1 <= self.k_true <= self.p:
-            raise ValueError("requires 1 <= k_true <= p")
+            raise ValueError("requiere 1 <= k_true <= p")
         if self.snr <= 0:
-            raise ValueError("snr must be positive")
+            raise ValueError("snr debe ser positivo")
         if not 0 <= self.correlation < 1:
-            raise ValueError("correlation must be in [0, 1)")
+            raise ValueError("correlation debe estar en [0, 1)")
         if self.noise not in ("gaussian", "laplacian"):
-            raise ValueError("noise must be gaussian or laplacian")
+            raise ValueError("noise debe ser gaussian o laplacian")
 
 
 def make_dataset(
     spec: SyntheticSpec, *, seed: int = 0, test_size: int = 0
 ) -> Dataset:
-    """Simulate a sparse linear model with known ground truth.
+    """Simula un modelo lineal disperso con ground truth.
 
-    The split reuses the generator that produced the sample, so the train/test
-    partition is the one this simulation has always produced.
+    La partición reutiliza el generador que produjo la muestra, de modo que la
+    separación entre entrenamiento y prueba es la que esta simulación ha
+    producido siempre.
     """
     rng = np.random.default_rng(seed)
     distance = np.abs(np.subtract.outer(np.arange(spec.p), np.arange(spec.p)))
@@ -82,7 +92,7 @@ def make_dataset(
             license="not applicable",
             citation="simulated sparse linear model",
         ),
-        notes="Simulated sparse linear model with Gaussian or Laplacian noise.",
+        notes="Modelo lineal disperso simulado con ruido gaussiano o laplaciano.",
         beta_true=beta,
         support_true=np.sort(support),
         intercept_true=spec.intercept,
@@ -93,10 +103,10 @@ def make_dataset(
 
 
 class SyntheticProvider:
-    """Known-ground-truth instance source."""
+    """Fuente de instancias con ground truth conocido."""
 
     name = "synthetic"
-    description = "Simulated sparse linear model with known true support"
+    description = "Modelo lineal disperso simulado con ground truth conocido"
 
     OPTIONS = frozenset(
         {"n", "p", "k_true", "snr", "noise", "correlation", "intercept"}
@@ -113,7 +123,7 @@ class SyntheticProvider:
         unknown = set(options) - self.OPTIONS
         if unknown:
             raise DatasetError(
-                f"synthetic provider does not accept options: {sorted(unknown)}"
+                f"el provider synthetic no acepta las opciones: {sorted(unknown)}"
             )
         resolved = spec or SyntheticSpec()
         if options:

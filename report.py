@@ -68,9 +68,9 @@ def evaluate(
         result.beta_error = float(np.linalg.norm(beta - dataset.beta_true))
     if result.reported_mae is not None:
         if abs(result.reported_mae - result.mae) > cfg.tolerance:
-            result.warnings.append("reported objective differs from recomputed MAE")
+            result.warnings.append("el objetivo reportado difiere del MAE recalculado")
     if cfg.cardinality == "==" and len(result.support) > cfg.k:
-        result.warnings.append("more nonzero coefficients than k")
+        result.warnings.append("más coeficientes no nulos que k")
     return result
 
 
@@ -82,17 +82,38 @@ def _fmt(value, digits: int = 5) -> str:
     return str(value)
 
 
+SUPPORT_WIDTH = 30
+
+
+def _support_text(result: Result) -> str:
+    """Las variables seleccionadas, con nombre cuando el dataset las nombra.
+
+    Los soportes largos se cortan con una elipsis para que la columna conserve
+    su ancho y la tabla siga alineada; la lista completa, con sus índices y
+    sus coeficientes, la escribe ``append_summary``.
+    """
+    if result.support_names:
+        text = ", ".join(result.support_names)
+    elif result.support:
+        text = str(result.support)
+    else:
+        text = "{}"
+    if len(text) > SUPPORT_WIDTH:
+        text = text[: SUPPORT_WIDTH - 1] + "…"
+    return text
+
+
 def render_table(results: list[Result]) -> str:
     header = (
         f"{'solver':<28} {'status':<14} {'t(s)':>8} {'MAE':>9} {'MAE_test':>9} "
-        f"{'gap':>9} {'nodes':>7} {'support':<18} {'ok':>5} {'err_beta':>9}"
+        f"{'gap':>9} {'nodes':>7} {'support':<{SUPPORT_WIDTH}} {'ok':>5} {'err_beta':>9}"
     )
     lines = [header, "-" * len(header)]
     for result in results:
         if result.error is not None:
             lines.append(f"{result.solver:<28} {result.error[:70]}")
             continue
-        support = str(result.support) if result.support else "{}"
+        support = _support_text(result)
         if result.support_ok is True:
             ok = "yes"
         elif result.support_ok is False:
@@ -103,7 +124,7 @@ def render_table(results: list[Result]) -> str:
             f"{result.solver[:28]:<28} {result.status[:14]:<14} "
             f"{_fmt(result.runtime, 3):>8} {_fmt(result.mae):>9} "
             f"{_fmt(result.mae_test):>9} {_fmt(result.gap):>9} "
-            f"{_fmt(result.nodes):>7} {support:<18} {ok:>5} "
+            f"{_fmt(result.nodes):>7} {support:<{SUPPORT_WIDTH}} {ok:>5} "
             f"{_fmt(result.beta_error):>9}"
         )
         for warning in result.warnings:

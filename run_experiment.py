@@ -18,29 +18,61 @@ ROOT = Path(__file__).resolve().parent
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="L0 + MAE best subset selection")
+    parser = argparse.ArgumentParser(
+        description="Selección del mejor subconjunto con L0 + MAE"
+    )
     parser.add_argument(
         "--dataset",
         choices=datasets.list_datasets(),
         default="synthetic",
-        help="instance source to benchmark on",
+        help="origen de las instancias para el benchmark",
     )
     parser.add_argument(
         "--dataset-args",
         action="append",
         default=[],
         metavar="KEY=VALUE",
-        help="extra option for the selected dataset, repeatable",
+        help=(
+            "opción extra para el dataset seleccionado, repetible "
+            "(p. ej. interactions=true para diabetes)"
+        ),
     )
-    parser.add_argument("--n", type=int, default=40)
-    parser.add_argument("--p", type=int, default=12)
+    parser.add_argument(
+        "--n", type=int, default=40, help="observaciones (solo sintético)"
+    )
+    parser.add_argument("--p", type=int, default=12, help="variables (solo sintético)")
     parser.add_argument("--k", type=int, default=3)
-    parser.add_argument("--k-true", type=int, default=3)
+    parser.add_argument(
+        "--k-true",
+        type=int,
+        default=3,
+        help="tamaño real del soporte (solo sintético)",
+    )
     parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--snr", type=float, default=5.0)
-    parser.add_argument("--noise", choices=["gaussian", "laplacian"], default="gaussian")
-    parser.add_argument("--correlation", type=float, default=0.0)
-    parser.add_argument("--intercept", type=float, default=1.5)
+    parser.add_argument(
+        "--snr",
+        type=float,
+        default=5.0,
+        help="relación señal-ruido (solo sintético)",
+    )
+    parser.add_argument(
+        "--noise",
+        choices=["gaussian", "laplacian"],
+        default="gaussian",
+        help="distribución del ruido (solo sintético)",
+    )
+    parser.add_argument(
+        "--correlation",
+        type=float,
+        default=0.0,
+        help="correlación entre variables (solo sintético)",
+    )
+    parser.add_argument(
+        "--intercept",
+        type=float,
+        default=1.5,
+        help="intercepto de la respuesta (solo sintético)",
+    )
     parser.add_argument("--test-size", type=int, default=0)
     parser.add_argument("--no-center", action="store_true")
     parser.add_argument("--cardinality", choices=["<=", "=="], default="<=")
@@ -60,7 +92,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _synthetic_options(cfg: Config) -> dict[str, object]:
-    """Generator options the synthetic provider takes from the configuration."""
+    """Opciones del generador que el provider sintético toma de la configuración."""
     return {
         "n": cfg.n,
         "p": cfg.p,
@@ -73,25 +105,26 @@ def _synthetic_options(cfg: Config) -> dict[str, object]:
 
 
 def _check_dataset_size(cfg: Config, dataset: datasets.Dataset) -> None:
-    """Validate the solver-side limits against the loaded instance."""
+    """Valida los límites del solver contra la instancia cargada."""
     features = dataset.X.shape[1]
     if cfg.k > features:
         raise ValueError(
-            f"k={cfg.k} exceeds the {features} features of dataset {cfg.dataset!r}"
+            f"k={cfg.k} supera las {features} variables del dataset {cfg.dataset!r}"
         )
     if not 0 <= cfg.test_size < len(dataset.X) - 1:
         raise ValueError(
-            f"test_size must be in [0, {len(dataset.X) - 2}], got {cfg.test_size}"
+            f"test_size debe estar en [0, {len(dataset.X) - 2}], "
+            f"se obtuvo {cfg.test_size}"
         )
 
 
 def parse_dataset_args(pairs: list[str]) -> dict[str, object]:
-    """Parse repeatable ``key=value`` dataset options."""
+    """Parsea las opciones de dataset ``key=value`` repetibles."""
     parsed: dict[str, object] = {}
     for pair in pairs:
         key, separator, raw = pair.partition("=")
         if not separator or not key.strip():
-            raise ValueError(f"--dataset-args expects key=value, got {pair!r}")
+            raise ValueError(f"--dataset-args espera key=value, se obtuvo {pair!r}")
         parsed[key.strip()] = _coerce(raw.strip())
     return parsed
 

@@ -1,25 +1,26 @@
-"""Diabetes regression instance vendored from the scikit-learn raw data files.
+"""Instancia de regresión de diabetes, desde los archivos raw de scikit-learn.
 
-Two vendored files back this provider, both space-delimited and both without a
-header row:
+Dos archivos almacenados respaldan este provider, ambos delimitados por
+espacios y ambos sin fila de encabezado:
 
 ``diabetes_data_raw.csv.gz``
-    442 rows x 10 columns: the baseline variables of 442 diabetic patients.
+    442 filas x 10 columnas: las variables de base de 442 pacientes diabéticos.
 ``diabetes_target.csv.gz``
-    442 rows x 1 column: the response ``y``, a quantitative measure of disease
-    progression one year after baseline, with values in ``[25, 346]``.
+    442 filas x 1 columna: la respuesta ``y``, una medida cuantitativa de la
+    progresión de la enfermedad un año después de la línea base, con valores en
+    ``[25, 346]``.
 
-The ten feature columns, in file order, are ``age``, ``sex``, ``bmi``, ``bp``
-and the six blood-serum measurements ``s1``..``s6``. The response is not part
-of the raw file: it is read from the separate target file, one value per row,
-in the same order as the feature rows.
+Las diez columnas de variables, en el orden del archivo, son ``age``, ``sex``,
+``bmi``, ``bp`` y las seis mediciones de suero sanguíneo ``s1``..``s6``. La
+respuesta no forma parte del archivo raw: se lee del archivo de respuestas
+separado, un valor por fila, en el mismo orden que las filas de variables.
 
-With ``interactions=True`` the instance grows to 55 columns. The original ten
-features keep their positions and every pairwise product of the original ten is
-appended after them, in this deterministic order: for ``i`` running from ``0``
-to ``p-1`` and, for each ``i``, for ``j`` running from ``i+1`` to ``p-1``, the
-column ``"<name_i>_x_<name_j>"`` is appended. The first appended column is
-therefore ``age_x_sex`` and the last one is ``s5_x_s6``.
+Con ``interactions=True`` la instancia crece hasta 55 columnas. Las diez
+variables originales conservan sus posiciones y cada producto por pares de las
+diez originales se añade detrás de ellas, en este orden determinista: para
+``i`` desde ``0`` hasta ``p-1`` y, para cada ``i``, para ``j`` desde ``i+1``
+hasta ``p-1``, se añade la columna ``"<name_i>_x_<name_j>"``. La primera columna
+añadida es por tanto ``age_x_sex`` y la última es ``s5_x_s6``.
 """
 
 from __future__ import annotations
@@ -50,10 +51,11 @@ TARGET_NAME = "y"
 def interaction_feature_names(
     names: tuple[str, ...] = FEATURE_NAMES,
 ) -> tuple[str, ...]:
-    """Names of the pairwise products, in the documented append order.
+    """Nombres de los productos por pares, en el orden de adición documentado.
 
-    ``i`` runs from ``0`` to ``p-1`` and, for each ``i``, ``j`` runs from
-    ``i+1`` to ``p-1``, so the result holds ``p * (p - 1) / 2`` entries.
+    ``i`` va desde ``0`` hasta ``p-1`` y, para cada ``i``, ``j`` va desde
+    ``i+1`` hasta ``p-1``, de modo que el resultado tiene ``p * (p - 1) / 2``
+    entradas.
     """
     return tuple(
         f"{names[i]}_x_{names[j]}"
@@ -69,7 +71,7 @@ def _parse_floats(rows: list[list[str]], filename: str) -> list[list[float]]:
             parsed.append([float(value) for value in row])
         except ValueError as exc:
             raise DatasetError(
-                f"diabetes: {filename} row {index} is not numeric: {row!r}"
+                f"diabetes: la fila {index} de {filename} no es numérica: {row!r}"
             ) from exc
     return parsed
 
@@ -77,27 +79,27 @@ def _parse_floats(rows: list[list[str]], filename: str) -> list[list[float]]:
 def make_diabetes(
     *, seed: int = 0, test_size: int = 0, interactions: bool = False
 ) -> Dataset:
-    """Load the vendored diabetes instance.
+    """Carga la instancia de diabetes almacenada.
 
-    ``interactions=True`` appends every pairwise product of the ten features.
+    ``interactions=True`` añade cada producto por pares de las diez variables.
     """
     raw_rows = VendoredFile(RAW_FILENAME).read_rows(delimiter=None)
     target_rows = VendoredFile(TARGET_FILENAME).read_rows(delimiter=None)
     if not raw_rows:
-        raise DatasetError(f"diabetes: {RAW_FILENAME} contains no rows")
+        raise DatasetError(f"diabetes: {RAW_FILENAME} no contiene filas")
 
     width = len(FEATURE_NAMES)
     for index, row in enumerate(raw_rows):
         if len(row) != width:
             raise DatasetError(
-                f"diabetes: {RAW_FILENAME} row {index} has {len(row)} fields, "
-                f"expected {width}"
+                f"diabetes: la fila {index} de {RAW_FILENAME} tiene {len(row)} "
+                f"campos, se esperaban {width}"
             )
     for index, row in enumerate(target_rows):
         if len(row) != 1:
             raise DatasetError(
-                f"diabetes: {TARGET_FILENAME} row {index} has {len(row)} fields, "
-                "expected 1"
+                f"diabetes: la fila {index} de {TARGET_FILENAME} tiene {len(row)} "
+                "campos, se esperaba 1"
             )
 
     X = np.array(_parse_floats(raw_rows, RAW_FILENAME), dtype=float)
@@ -106,7 +108,8 @@ def make_diabetes(
     )
     if X.shape[0] != y.shape[0]:
         raise DatasetError(
-            f"diabetes: {X.shape[0]} feature rows but {y.shape[0]} target values"
+            f"diabetes: {X.shape[0]} filas de variables pero {y.shape[0]} "
+            "valores de respuesta"
         )
 
     feature_names = FEATURE_NAMES
@@ -139,11 +142,11 @@ def make_diabetes(
         target_name=TARGET_NAME,
         provenance=provenance,
         notes=(
-            "Efron et al. (2004) diabetes regression: 442 patients, 10 baseline "
-            "variables (age, sex, bmi, bp and six blood-serum measurements); "
-            "the response is the disease progression one year after baseline. "
-            "No known ground truth, so the true support and coefficients are "
-            "unknown."
+            "Regresión de diabetes de Efron et al. (2004): 442 pacientes, 10 "
+            "variables de base (age, sex, bmi, bp y seis mediciones de suero "
+            "sanguíneo); la respuesta es la progresión de la enfermedad un año "
+            "después de la línea base. No hay ground truth conocido, así que el "
+            "soporte verdadero y los coeficientes son desconocidos."
         ),
         X_test=X_test,
         y_test=y_test,
@@ -151,12 +154,12 @@ def make_diabetes(
 
 
 class DiabetesProvider:
-    """Real instance source without known ground truth."""
+    """Fuente de instancias reales sin ground truth."""
 
     name = "diabetes"
     description = (
-        "Efron et al. (2004) diabetes regression (442x10), with optional "
-        "pairwise interaction features"
+        "Regresión de diabetes de Efron et al. (2004) (442x10), con variables "
+        "de interacción por pares opcionales"
     )
 
     def load(
@@ -169,7 +172,7 @@ class DiabetesProvider:
     ) -> Dataset:
         if options:
             raise DatasetError(
-                f"diabetes provider does not accept options: {sorted(options)}"
+                f"el provider diabetes no acepta las opciones: {sorted(options)}"
             )
         return make_diabetes(
             seed=seed, test_size=test_size, interactions=interactions

@@ -81,6 +81,38 @@ def test_evaluate_compares_support_with_ground_truth() -> None:
     assert result.support_names == ("edad", "bmi")
 
 
+def test_render_table_shows_the_variable_names_of_the_support() -> None:
+    cfg = base_config()
+    dataset = build_dataset(with_ground_truth=False)
+    prep = prepare_data(dataset.X, dataset.y, cfg.center)
+    result = evaluate(build_result(), cfg, prep, dataset)
+
+    table = render_table([result])
+    row = table.splitlines()[2]
+
+    assert "edad, bmi" in row
+    assert "(0, 2)" not in row
+
+
+def test_render_table_truncates_a_long_support_keeping_the_alignment() -> None:
+    result = Result(
+        solver="demo/mip",
+        status="optimal",
+        mae=1.0,
+        support=(0, 1, 2),
+        support_names=(
+            "variable_with_a_very_long_name",
+            "another_long_name",
+            "a_third_long_name",
+        ),
+    )
+
+    lines = render_table([result]).splitlines()
+
+    assert len(lines[2]) == len(lines[0])
+    assert "…" in lines[2]
+
+
 def test_render_table_marks_unknown_support_with_dash() -> None:
     cfg = base_config()
     dataset = build_dataset(with_ground_truth=False)

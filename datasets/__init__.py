@@ -1,3 +1,14 @@
+"""Providers de dataset uniformes para el benchmark de L0 + MAE.
+
+Todos los solvers consumen el mismo contrato :class:`Dataset`, y cada instancia
+proviene de un provider registrado en este paquete. ``list_datasets`` informa los
+nombres registrados y ``load`` materializa uno de ellos. Los providers que
+incluye este paquete son el generador sintético y los tres datasets reales
+almacenados en el repositorio. La fuente, la licencia y la cita de cada uno
+están en su ``Provenance``, y se imprimen en cada informe que genera la
+herramienta.
+"""
+
 from __future__ import annotations
 
 from . import diabetes
@@ -58,48 +69,49 @@ _REGISTRY: dict[str, DatasetProvider] = {}
 
 
 def register(provider: DatasetProvider) -> None:
-    """Add a provider to the registry, replacing any previous entry of that name."""
+    """Añade un provider al registro, reemplazando la entrada anterior."""
     name = getattr(provider, "name", "")
     if not name:
-        raise DatasetError("a dataset provider must expose a non-empty 'name'")
+        raise DatasetError("un provider de dataset debe exponer un 'name' no vacío")
     _REGISTRY[name] = provider
 
 
 def unregister(name: str) -> None:
-    """Remove a provider; unknown names are ignored."""
+    """Elimina un provider; los nombres desconocidos se ignoran."""
     _REGISTRY.pop(name, None)
 
 
 def list_datasets() -> list[str]:
-    """Registered dataset names, sorted."""
+    """Nombres de los datasets registrados, ordenados."""
     return sorted(_REGISTRY)
 
 
 def get_provider(name: str) -> DatasetProvider:
-    """The provider registered under ``name``."""
+    """El provider registrado con el nombre ``name``."""
     try:
         return _REGISTRY[name]
     except KeyError:
-        available = ", ".join(list_datasets()) or "(none)"
+        available = ", ".join(list_datasets()) or "(ninguno)"
         raise UnknownDatasetError(
-            f"unknown dataset {name!r}; registered datasets: {available}"
+            f"dataset desconocido {name!r}; datasets registrados: {available}"
         ) from None
 
 
 def load(
     name: str, *, seed: int = 0, test_size: int = 0, **options: object
 ) -> Dataset:
-    """Load a registered dataset by name."""
+    """Carga un dataset registrado por su nombre."""
     provider = get_provider(name)
     dataset = provider.load(seed=seed, test_size=test_size, **options)
     if not isinstance(dataset, Dataset):
         raise DatasetError(
-            f"provider {name!r} returned {type(dataset).__name__}, expected Dataset"
+            f"el provider {name!r} devolvió {type(dataset).__name__}, "
+            "se esperaba Dataset"
         )
     return dataset
 
 
-# Providers shipped with the package. Add one line per new dataset source.
+# Providers incluidos en el paquete. Añade una línea por cada fuente nueva.
 register(synthetic.SyntheticProvider())
 register(prostate.ProstateProvider())
 register(parkinsons.ParkinsonsProvider())

@@ -1,5 +1,5 @@
-# Vendored raw dataset files. Format: <sha256> <filename>
-# Every file a provider reads must be listed here; loads fail loudly otherwise.
+# Archivos raw de datasets almacenados. Formato: <sha256> <filename>
+# Cada archivo que lee un provider debe estar en esta lista; si no, la carga falla.
 7fc0ded571454b1982210d3bb43f0aca44eae01a0b8654a3b24022bdb6b38009  diabetes_data_raw.csv.gz
 8e53f65eb811df43c206f3534bb3af0e5fed213bc37ed6ba36310157d6023803  diabetes_target.csv.gz
 f2c7d5025dec4e92e7feae367a5f7ccf58789a10ac6b54bdf15976c599f9dd39  parkinsons_telemonitoring.csv
