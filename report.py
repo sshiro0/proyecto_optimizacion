@@ -11,7 +11,7 @@ from modeling import predict, recover_coefficients, support_from_beta
 
 if TYPE_CHECKING:
     from config import Config
-    from data import Dataset
+    from datasets.base import Dataset
     from modeling import PreparedData
 
 
@@ -31,6 +31,7 @@ class Result:
     intercept: float | None = None
     beta_original: np.ndarray | None = None
     support: tuple[int, ...] = ()
+    support_names: tuple[str, ...] = ()
     z_support: tuple[int, ...] = ()
     support_ok: bool | None = None
     beta_error: float | None = None
@@ -56,12 +57,15 @@ def evaluate(
         predictions = predict(result.beta, prep, dataset.X_test)
         result.mae_test = float(np.mean(np.abs(dataset.y_test - predictions)))
     result.support = tuple(int(i) for i in support_from_beta(beta, cfg.tolerance))
+    result.support_names = tuple(dataset.feature_names[i] for i in result.support)
     if result.z is not None:
         result.z_support = tuple(int(i) for i in np.flatnonzero(result.z > 0.5))
-    result.support_ok = set(result.support) == {
-        int(i) for i in dataset.support_true
-    }
-    result.beta_error = float(np.linalg.norm(beta - dataset.beta_true))
+    if dataset.support_true is not None:
+        result.support_ok = set(result.support) == {
+            int(i) for i in dataset.support_true
+        }
+    if dataset.beta_true is not None:
+        result.beta_error = float(np.linalg.norm(beta - dataset.beta_true))
     if result.reported_mae is not None:
         if abs(result.reported_mae - result.mae) > cfg.tolerance:
             result.warnings.append("reported objective differs from recomputed MAE")
@@ -89,7 +93,12 @@ def render_table(results: list[Result]) -> str:
             lines.append(f"{result.solver:<28} {result.error[:70]}")
             continue
         support = str(result.support) if result.support else "{}"
-        ok = "yes" if result.support_ok else "no"
+        if result.support_ok is True:
+            ok = "yes"
+        elif result.support_ok is False:
+            ok = "no"
+        else:
+            ok = "-"
         lines.append(
             f"{result.solver[:28]:<28} {result.status[:14]:<14} "
             f"{_fmt(result.runtime, 3):>8} {_fmt(result.mae):>9} "
@@ -110,30 +119,66 @@ def append_summary(
     reference: Result | None,
 ) -> None:
     docs_path.parent.mkdir(parents=True, exist_ok=True)
+    provenance = dataset.provenance
+    source_bits = [f"fuente={provenance.source}"]
+    if provenance.url:
+        source_bits.append(f"url={provenance.url}")
+    if provenance.license:
+        source_bits.append(f"licencia={provenance.license}")
+    if provenance.sha256:
+        source_bits.append(f"sha256={provenance.sha256}")
+
     lines = [
         "",
         "---",
         f"## Ejecución {datetime.now(timezone.utc).isoformat(timespec='seconds')}",
         "",
-        f"- Config: n={len(dataset.X)}, p={dataset.X.shape[1]}, k={cfg.k}, "
-        f"k_true={cfg.k_true}, seed={cfg.seed}, snr={cfg.snr}, "
-        f"ruido={cfg.noise}, correlación={cfg.correlation}, "
-        f"cardinalidad={cfg.cardinality}, coupling={cfg.coupling}, "
+        f"- Dataset: {dataset.name} (n={len(dataset.X)}, p={dataset.X.shape[1]}, "
+        f"target={dataset.target_name})",
+        f"- Config: k={cfg.k}, cardinalidad={cfg.cardinality}, coupling={cfg.coupling}, "
         f"factor_M={cfg.m_factor}, gap={cfg.mip_gap}, tiempo_límite={cfg.time_limit}s",
-        f"- Soporte real: {tuple(int(i) for i in dataset.support_true)}; "
-        f"beta real: "
-        + str({int(i): round(float(dataset.beta_true[i]), 4) for i in dataset.support_true}),
-        f"- Intercepto real: {dataset.intercept_true}; sigma_ruido={dataset.noise_scale:.4f}",
-        "",
-        "### Resultados",
-        "",
-        "```text",
-        render_table(results),
-        "```",
-        "",
-        "### Coeficientes recuperados",
-        "",
+        "- Procedencia: " + ", ".join(source_bits),
     ]
+    if provenance.citation:
+        lines.append(f"- Cita: {provenance.citation}")
+    if dataset.notes:
+        lines.append(f"- Notas: {dataset.notes}")
+    if dataset.support_true is not None and dataset.beta_true is not None:
+        lines.append(
+            f"- Soporte real: {tuple(int(i) for i in dataset.support_true)}; "
+            f"beta real: "
+            + str(
+                {
+                    int(i): round(float(dataset.beta_true[i]), 4)
+                    for i in dataset.support_true
+                }
+            )
+        )
+        lines.append(
+            f"- Parámetros sintéticos: k_true={cfg.k_true}, seed={cfg.seed}, "
+            f"snr={cfg.snr}, ruido={cfg.noise}, correlación={cfg.correlation}"
+        )
+    if dataset.intercept_true is not None and dataset.noise_scale is not None:
+        lines.append(
+            f"- Intercepto real: {dataset.intercept_true}; "
+            f"sigma_ruido={dataset.noise_scale:.4f}"
+        )
+    lines.extend(
+        [
+            "",
+            "### Resultados",
+            "",
+            "```text",
+            render_table(results),
+            "```",
+            "",
+            "### Variables",
+            "",
+        ]
+    )
+    for index, name in enumerate(dataset.feature_names):
+        lines.append(f"- {index}: {name}")
+    lines.extend(["", "### Coeficientes recuperados", ""])
     for result in results:
         if result.beta_original is None:
             continue
@@ -141,8 +186,12 @@ def append_summary(
             int(i): round(float(result.beta_original[i]), 5)
             for i in result.support
         }
+        named = ", ".join(
+            f"{result.support_names[position]}={values[index]}"
+            for position, index in enumerate(result.support)
+        )
         lines.append(
-            f"- {result.solver}: intercepto={_fmt(result.intercept)}, beta={values}"
+            f"- {result.solver}: intercepto={_fmt(result.intercept)}, beta={{{named}}}"
         )
     lines.extend(["", "### Comparación", ""])
     solved = [r for r in results if r.error is None and r.mae is not None]

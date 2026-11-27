@@ -5,11 +5,11 @@ from pathlib import Path
 
 import numpy as np
 
+import datasets
 import solver_cplex
 import solver_gurobi
 import solver_scipy
 from config import Config
-from data import make_dataset
 from modeling import check_feasibility, estimate_big_m, prepare_data
 from reference import exhaustive_search
 from report import Result, append_summary, evaluate, render_table, unavailable_result
@@ -19,6 +19,19 @@ ROOT = Path(__file__).resolve().parent
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="L0 + MAE best subset selection")
+    parser.add_argument(
+        "--dataset",
+        choices=datasets.list_datasets(),
+        default="synthetic",
+        help="instance source to benchmark on",
+    )
+    parser.add_argument(
+        "--dataset-args",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="extra option for the selected dataset, repeatable",
+    )
     parser.add_argument("--n", type=int, default=40)
     parser.add_argument("--p", type=int, default=12)
     parser.add_argument("--k", type=int, default=3)
@@ -46,8 +59,69 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run(cfg: Config, selection: str = "all", write: bool = True, docs_path: Path | None = None):
-    dataset = make_dataset(cfg)
+def _synthetic_options(cfg: Config) -> dict[str, object]:
+    """Generator options the synthetic provider takes from the configuration."""
+    return {
+        "n": cfg.n,
+        "p": cfg.p,
+        "k_true": cfg.k_true,
+        "snr": cfg.snr,
+        "noise": cfg.noise,
+        "correlation": cfg.correlation,
+        "intercept": cfg.intercept,
+    }
+
+
+def _check_dataset_size(cfg: Config, dataset: datasets.Dataset) -> None:
+    """Validate the solver-side limits against the loaded instance."""
+    features = dataset.X.shape[1]
+    if cfg.k > features:
+        raise ValueError(
+            f"k={cfg.k} exceeds the {features} features of dataset {cfg.dataset!r}"
+        )
+    if not 0 <= cfg.test_size < len(dataset.X) - 1:
+        raise ValueError(
+            f"test_size must be in [0, {len(dataset.X) - 2}], got {cfg.test_size}"
+        )
+
+
+def parse_dataset_args(pairs: list[str]) -> dict[str, object]:
+    """Parse repeatable ``key=value`` dataset options."""
+    parsed: dict[str, object] = {}
+    for pair in pairs:
+        key, separator, raw = pair.partition("=")
+        if not separator or not key.strip():
+            raise ValueError(f"--dataset-args expects key=value, got {pair!r}")
+        parsed[key.strip()] = _coerce(raw.strip())
+    return parsed
+
+
+def _coerce(raw: str) -> object:
+    lowered = raw.lower()
+    if lowered in ("true", "false"):
+        return lowered == "true"
+    for caster in (int, float):
+        try:
+            return caster(raw)
+        except ValueError:
+            continue
+    return raw
+
+
+def run(
+    cfg: Config,
+    selection: str = "all",
+    write: bool = True,
+    docs_path: Path | None = None,
+    dataset_args: dict[str, object] | None = None,
+):
+    options = dict(dataset_args or {})
+    if cfg.dataset == "synthetic":
+        options = {**_synthetic_options(cfg), **options}
+    dataset = datasets.load(
+        cfg.dataset, seed=cfg.seed, test_size=cfg.test_size, **options
+    )
+    _check_dataset_size(cfg, dataset)
     prep = prepare_data(dataset.X, dataset.y, cfg.center)
     m_bounds = estimate_big_m(prep, cfg)
     results: list[Result] = []
@@ -94,6 +168,7 @@ def run(cfg: Config, selection: str = "all", write: bool = True, docs_path: Path
 def main(argv: list[str] | None = None) -> None:
     args = build_parser().parse_args(argv)
     cfg = Config(
+        dataset=args.dataset,
         n=args.n,
         p=args.p,
         k=args.k,
@@ -116,7 +191,10 @@ def main(argv: list[str] | None = None) -> None:
     docs_path = Path(args.docs)
     if not docs_path.is_absolute():
         docs_path = ROOT / docs_path
-    results, _, _ = run(cfg, args.solver, not args.no_write, docs_path)
+    dataset_args = parse_dataset_args(args.dataset_args)
+    results, _, _ = run(
+        cfg, args.solver, not args.no_write, docs_path, dataset_args
+    )
     print(render_table(results))
 
 
