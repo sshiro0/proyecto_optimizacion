@@ -11,6 +11,7 @@ como programa lineal entero mixto y comparada contra una referencia exhaustiva.
 | `diabetes` | 442 | 10 (55 con interacciones) | `y` | no | dominio público (Efron et al., 2004) |
 | `prostate` | 97 | 8 | `lpsa` | no | GPL-2 (paquete ElemStatLearn), dato público |
 | `parkinsons` | 5875 | 19 | `motor_UPDRS` | no | CC BY 4.0 (UCI ML Repository, id 189) |
+| `riboflavin` | 71 | 4088 | `y` | no | GPL (paquete R `hdi`) |
 
 El *ground truth* (soporte y coeficientes verdaderos) solo existe en el dataset sintético;
 en los reales se desconoce, así que el reporte los marca con `-` en lugar de `no`.
@@ -23,7 +24,8 @@ pip install -r requirements.txt
 python run_experiment.py --dataset <nombre> [opciones]
 ```
 
-`<nombre>` puede ser `synthetic` (por defecto), `diabetes`, `prostate` o `parkinsons`.
+`<nombre>` puede ser `synthetic` (por defecto), `diabetes`, `prostate`, `parkinsons` o
+`riboflavin`.
 
 | opción | qué hace |
 |---|---|
@@ -41,8 +43,11 @@ python run_experiment.py --dataset <nombre> [opciones]
 # instancia sintética de 100 observaciones y 20 variables
 python run_experiment.py --dataset synthetic --n 100 --p 20 --k 3
 
-# un dataset real, con todos los solvers
+# dataset real con todos los solvers
 python run_experiment.py --dataset diabetes --k 3
+
+# caso de alta dimensionalidad (P >> N)
+python run_experiment.py --dataset riboflavin --k 3 --time-limit 60
 
 # solo la referencia exhaustiva, sin escribir el informe
 python run_experiment.py --dataset parkinsons --solver reference --no-write

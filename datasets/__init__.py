@@ -14,6 +14,7 @@ from __future__ import annotations
 from . import diabetes
 from . import parkinsons
 from . import prostate
+from . import riboflavin
 from . import synthetic
 from .base import (
     Dataset,
@@ -36,6 +37,7 @@ from .sources import (
 from .diabetes import DiabetesProvider
 from .parkinsons import ParkinsonsProvider
 from .prostate import ProstateProvider
+from .riboflavin import RiboflavinProvider
 from .synthetic import SyntheticProvider, SyntheticSpec
 
 __all__ = [
@@ -48,6 +50,7 @@ __all__ = [
     "ParkinsonsProvider",
     "Provenance",
     "ProstateProvider",
+    "RiboflavinProvider",
     "SourceError",
     "SyntheticProvider",
     "SyntheticSpec",
@@ -116,3 +119,4 @@ register(synthetic.SyntheticProvider())
 register(prostate.ProstateProvider())
 register(parkinsons.ParkinsonsProvider())
 register(diabetes.DiabetesProvider())
+register(riboflavin.RiboflavinProvider())
