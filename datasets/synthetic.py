@@ -18,6 +18,24 @@ from .base import Dataset, DatasetError, Provenance, split_train_test
 
 MAGNITUDES = (3.0, 2.0, 1.5, 1.25, 1.0, 0.8, 0.6, 0.5)
 
+#: Caída geométrica con la que se prolonga la escalera cuando el soporte
+#: verdadero necesita más coeficientes que los fijados.
+MAGNITUDE_DECAY = 0.9
+
+
+def magnitude_ladder(count: int) -> np.ndarray:
+    """Magnitudes de los coeficientes verdaderos, en orden decreciente.
+
+    Las primeras ocho son fijas, de modo que las instancias existentes no
+    cambian; a partir de ahí la magnitud sigue una caída geométrica, siempre
+    positiva, para que el soporte tenga exactamente los coeficientes pedidos.
+    """
+    fixed = np.array(MAGNITUDES)
+    if count <= fixed.size:
+        return fixed[:count]
+    tail = fixed[-1] * np.power(MAGNITUDE_DECAY, np.arange(1, count - fixed.size + 1))
+    return np.concatenate([fixed, tail])
+
 
 @dataclass(frozen=True)
 class SyntheticSpec:
@@ -64,7 +82,7 @@ def make_dataset(
     X = rng.normal(size=(spec.n, spec.p)) @ np.linalg.cholesky(covariance).T
 
     support = rng.choice(spec.p, size=spec.k_true, replace=False)
-    magnitudes = np.array(MAGNITUDES)[: spec.k_true]
+    magnitudes = magnitude_ladder(spec.k_true)
     signs = rng.choice([-1.0, 1.0], size=spec.k_true)
     beta = np.zeros(spec.p)
     beta[support] = magnitudes * signs

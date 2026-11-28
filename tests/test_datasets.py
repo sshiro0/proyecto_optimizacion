@@ -417,6 +417,32 @@ def test_synthetic_provider_rejects_unknown_options() -> None:
         load("synthetic", interactions=True)
 
 
+def test_synthetic_supports_more_coefficients_than_the_fixed_ladder() -> None:
+    """Con ``k_true`` mayor que la escalera fija, los coeficientes se siguen generando."""
+    dataset = load(
+        "synthetic", seed=0, spec=SyntheticSpec(n=60, p=12, k_true=12, snr=10.0)
+    )
+
+    assert dataset.beta_true is not None
+    assert int(np.count_nonzero(dataset.beta_true)) == 12
+    magnitudes = np.sort(np.abs(dataset.beta_true[dataset.beta_true != 0.0]))[::-1]
+    assert np.all(magnitudes > 0.0)
+    assert np.all(np.diff(magnitudes) < 0.0)
+    assert magnitudes[0] == 3.0
+    assert magnitudes[-1] < 0.5
+
+
+def test_synthetic_keeps_the_first_magnitudes_unchanged() -> None:
+    """La escalera fija no cambia, para que las instancias existentes no se muevan."""
+    dataset = load(
+        "synthetic", seed=0, spec=SyntheticSpec(n=60, p=12, k_true=3, snr=10.0)
+    )
+
+    assert dataset.beta_true is not None
+    magnitudes = np.sort(np.abs(dataset.beta_true[dataset.beta_true != 0.0]))
+    assert list(magnitudes) == [1.5, 2.0, 3.0]
+
+
 @pytest.mark.parametrize(
     "overrides",
     [
