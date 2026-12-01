@@ -78,7 +78,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--cardinality", choices=["<=", "=="], default="<=")
     parser.add_argument("--coupling", choices=["indicator", "bigm"], default="indicator")
     parser.add_argument("--factor-m", type=float, default=10.0)
-    parser.add_argument("--time-limit", type=float, default=120.0)
+    parser.add_argument("--time-limit", type=float, default=600.0)
     parser.add_argument("--mip-gap", type=float, default=0.0)
     parser.add_argument(
         "--solver",
