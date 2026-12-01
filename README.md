@@ -5,16 +5,28 @@ como programa lineal entero mixto y comparada contra una referencia exhaustiva.
 
 ## Datasets
 
-| dataset | n | p | respuesta | ground truth | licencia | descripción |
-|---|---|---|---|---|---|---|
-| `synthetic` | 40 (configurable) | 12 (configurable) | `y` | sí | — | Datos generados artificialmente con soporte verdadero conocido para controlar dimensionalidad y colinealidad. Muestra: observación simulada. Objetivo (y): respuesta lineal $X\beta^* + \epsilon$ con ruido gaussiano. |
-| `diabetes` | 442 | 10 (55 con interacciones) | `y` | no | dominio público (Efron et al., 2004) | Estudio clínico clásico (Efron et al., 2004) con mediciones fisiológicas y de suero sanguíneo. Muestra: paciente con diabetes. Objetivo (y): medida cuantitativa de la progresión de la enfermedad un año después. |
-| `prostate` | 97 | 8 | `lpsa` | no | GPL-2 (paquete ElemStatLearn), dato público | Estudio médico (ElemStatLearn) sobre factores clínicos del cáncer de próstata. Muestra: paciente próximo a una prostatectomía radical. Objetivo (lpsa): logaritmo del nivel de antígeno prostático específico (PSA). |
-| `parkinsons` | 5875 | 19 | `motor_UPDRS` | no | CC BY 4.0 (UCI ML Repository, id 189) | Datos de telemonitoreo (UCI) a partir de mediciones acústicas de la voz en etapa temprana de Parkinson. Muestra: grabación de voz individual. Objetivo (motor_UPDRS): puntaje clínico motor de la escala UPDRS (severidad de síntomas motores). |
-| `riboflavin` | 71 | 4088 | `y` | no | GPL (paquete R `hdi`) | Dataset bioinformático de alta dimensionalidad ($p \gg n$, paquete R hdi) sobre expresión génica en la bacteria Bacillus subtilis. Muestra: observación/cepa bacteriana con 4088 genes medidos. Objetivo (y): logaritmo de la tasa de producción de riboflavina (vitamina B2). |
+| dataset | n | p | respuesta | ground truth | licencia |
+|---|---|---|---|---|---|
+| `synthetic` | 40 (configurable) | 12 (configurable) | `y` | sí | — |
+| `diabetes` | 442 | 10 (55 con interacciones) | `y` | no | dominio público (Efron et al., 2004) |
+| `prostate` | 97 | 8 | `lpsa` | no | GPL-2 (paquete ElemStatLearn), dato público |
+| `parkinsons` | 5875 | 19 | `motor_UPDRS` | no | CC BY 4.0 (UCI ML Repository, id 189) |
+| `riboflavin` | 71 | 4088 | `y` | no | GPL (paquete R `hdi`) |
 
 El *ground truth* (soporte y coeficientes verdaderos) solo existe en el dataset sintético;
 en los reales se desconoce, así que el reporte los marca con `-` en lugar de `no`.
+
+### Descripciones
+
+**synthetic**: Datos generados artificialmente con soporte verdadero conocido para controlar dimensionalidad y colinealidad. Muestra: observación simulada. Objetivo (y): respuesta lineal $X\beta^* + \epsilon$ con ruido gaussiano.
+
+**diabetes**: Estudio clínico clásico (Efron et al., 2004) con mediciones fisiológicas y de suero sanguíneo. Muestra: paciente con diabetes. Objetivo (y): medida cuantitativa de la progresión de la enfermedad un año después.
+
+**prostate**: Estudio médico (ElemStatLearn) sobre factores clínicos del cáncer de próstata. Muestra: paciente próximo a una prostatectomía radical. Objetivo (lpsa): logaritmo del nivel de antígeno prostático específico (PSA).
+
+**parkinsons**: Datos de telemonitoreo (UCI) a partir de mediciones acústicas de la voz en etapa temprana de Parkinson. Muestra: grabación de voz individual. Objetivo (motor_UPDRS): puntaje clínico motor de la escala UPDRS (severidad de síntomas motores).
+
+**riboflavin**: Dataset bioinformático de alta dimensionalidad ($p \gg n$, paquete R hdi) sobre expresión génica en la bacteria Bacillus subtilis. Muestra: observación/cepa bacteriana con 4088 genes medidos. Objetivo (y): logaritmo de la tasa de producción de riboflavina (vitamina B2).
 
 
 ## Ejecución de experimentos
