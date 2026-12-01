@@ -14,14 +14,22 @@ fi
 # -- EXPERIMENTO 1 --
 echo "=== Experimento 1: ¿se llega al óptimo? ==="
 for dataset in synthetic prostate diabetes parkinsons; do
-    python run_experiment.py --dataset "$dataset" --k 3 --time-limit 600
+    if [ "$dataset" = "diabetes" ]; then
+        python run_experiment.py --dataset "$dataset" --dataset-args interactions=true --k 3 --time-limit 600
+    else
+        python run_experiment.py --dataset "$dataset" --k 3 --time-limit 600
+    fi
 done
 
 # -- EXPERIMENTO 2 --
 echo "=== Experimento 2: ¿qué pasa con distintos tamaños de k? ==="
 for dataset in synthetic prostate diabetes parkinsons; do
   for k in 3 5 10 15; do
-    python run_experiment.py --dataset "$dataset" --k "$k" --time-limit 600
+    if [ "$dataset" = "diabetes" ]; then
+      python run_experiment.py --dataset "$dataset" --dataset-args interactions=true --k "$k" --time-limit 600
+    else
+      python run_experiment.py --dataset "$dataset" --k "$k" --time-limit 600
+    fi
   done
 done
 
