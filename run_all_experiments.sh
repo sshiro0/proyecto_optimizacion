@@ -41,8 +41,8 @@ done
 # -- EXPERIMENTO 3b --
 echo "=== Experimento 3b: datasets reales P >> N (diabetes, riboflavin) ==="
 for k in 1 2 3; do
-  python3 run_experiment.py --dataset diabetes --dataset-args interactions=true --k "$k" --time-limit 300
-  python3 run_experiment.py --dataset riboflavin --k "$k" --time-limit 300
+  python3 run_experiment.py --dataset diabetes --dataset-args interactions=true --k "$k" --time-limit 120
+  python3 run_experiment.py --dataset riboflavin --k "$k" --time-limit 120
 done
 
 # -- EXPERIMENTO 4 --
